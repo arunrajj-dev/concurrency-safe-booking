@@ -6,7 +6,7 @@ services:
       POSTGRES_PASSWORD: booking_local
       POSTGRES_DB: booking
     ports:
-      - "127.0.0.1:${POSTGRES_PORT:-55432}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-56483}:5432"
     volumes:
       - booking-data:/var/lib/postgresql/data
       - ./prisma/init-test.sql:/docker-entrypoint-initdb.d/10-test.sql:ro
