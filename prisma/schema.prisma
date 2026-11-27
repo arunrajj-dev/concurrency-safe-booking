@@ -1,0 +1,64 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum BookingStatus {
+  pending
+  confirmed
+  cancelled
+  completed
+  @@map("booking_status")
+}
+
+model Customer {
+  id String @id @default(uuid()) @db.Uuid
+  name String
+  email String @unique
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  bookings Booking[]
+  idempotencyRecords IdempotencyRecord[]
+  @@map("customers")
+}
+
+model Technician {
+  id String @id @default(uuid()) @db.Uuid
+  name String
+  isActive Boolean @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  bookings Booking[]
+  @@map("technicians")
+}
+
+model Booking {
+  id String @id @default(uuid()) @db.Uuid
+  customerId String @map("customer_id") @db.Uuid
+  technicianId String @map("technician_id") @db.Uuid
+  startTime DateTime @map("start_time") @db.Timestamptz(3)
+  endTime DateTime @map("end_time") @db.Timestamptz(3)
+  status BookingStatus @default(confirmed)
+  idempotencyKey String? @map("idempotency_key") @db.VarChar(128)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  technician Technician @relation(fields: [technicianId], references: [id], onDelete: Restrict)
+  @@index([technicianId, startTime, id])
+  @@index([customerId, startTime, id])
+  @@index([startTime, id])
+  @@map("bookings")
+}
+
+model IdempotencyRecord {
+  customerId String @map("customer_id") @db.Uuid
+  key String @db.VarChar(128)
+  fingerprint String @db.Char(64)
+  response Json?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  @@id([customerId, key])
+  @@map("idempotency_records")
+}
