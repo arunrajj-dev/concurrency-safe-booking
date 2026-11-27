@@ -1,0 +1,9 @@
+# Database constraints and availability
+
+Prisma models describe tables, relations, enums and ordinary indexes. SQL migrations install `btree_gist`, the positive-duration CHECK and the partial GiST exclusion constraint. Keep these SQL objects when modifying the schema. The GiST test rejects a pair when both technician equality and range overlap are true, provided both rows are active. Adjacent ranges have no common timestamp.
+
+The active predicate is fixed in the availability query, and the indexed expression matches the exclusion index. The scalar equivalent for valid half-open intervals is `stored_start < requested_end AND stored_end > requested_start`. For booking lists, B-tree indexes support technician/customer equality followed by start-time ordering. End time can remain a residual filter. Availability is a point-in-time view.
+
+Run `docker compose exec -T postgres psql -U booking -d booking < examples/explain-availability.sql` in a POSIX shell. On PowerShell pipe `Get-Content -Raw examples/explain-availability.sql` into the same command. A tiny fixture database may favor a sequential scan. With representative data and fresh statistics, inspect whether technician equality and range overlap appear under Index Cond, compare estimated and actual rows, and inspect buffer hits and reads. Index maintenance consumes space and write work. The local fixture plan used the exclusion constraint index with technician equality and range overlap in Index Cond. The fixture had no matching rows. No plan shape is assumed in tests.
+
+The exact-slot exercise creates an isolated unique index on start time and demonstrates its limits. SQLSTATE `23P01` identifies an exclusion violation and becomes HTTP 409. `23505` refers to uniqueness. `23514` refers to a CHECK violation; the API validates intervals before reaching that constraint.
